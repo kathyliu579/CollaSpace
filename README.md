@@ -1,6 +1,6 @@
 # CollaSpace
 
-**Accepted at AAAI 2027.** [Read the paper on arXiv](https://arxiv.org/abs/2612.22630).
+**Accepted at AAAI 2027.** [Read the paper on arXiv](https://arxiv.org/abs/2612.22630) · [BibTeX](#citation).
 
 *CollaSpace: Consistency-Aware Space Collaboration for Contrastive Semi-Supervised Medical Image Segmentation*  
 Qianying Liu, Zhuo He, Nanqing Guo, Zhongfei Qing, Wanxuan Ru, Xiaojian Yuan, Yiran Guo, Yu Lu, and Paul Henderson
@@ -104,6 +104,8 @@ The default dataset parent is `data/` inside the repository. For data elsewhere,
 - [TransUNet](https://github.com/Beckschen/TransUNet): Synapse preprocessing and dataset conventions.
 
 ## Citation
+
+If you find CollaSpace useful in your research, please cite our paper. You can also [download the BibTeX file](CITATION.bib).
 
 ```bibtex
 @misc{liu2026collaspace,
