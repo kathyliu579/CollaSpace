@@ -5,7 +5,13 @@
 *CollaSpace: Consistency-Aware Space Collaboration for Contrastive Semi-Supervised Medical Image Segmentation*  
 Qianying Liu, Zhuo He, Nanqing Guo, Zhongfei Qing, Wanxuan Ru, Xiaojian Yuan, Yiran Guo, Yu Lu, and Paul Henderson
 
-CollaSpace uses agreement between classifier and prototype predictions over time to select unlabeled pixels. It refines ambiguous pseudo-labels using both prediction spaces. This repository implements the **five-prototype configuration** for ACDC and Synapse. Configurations for other experiments in the paper may differ.
+## Motivation
+
+A pixel can be useful for training even when the classifier is uncertain or disagrees with the nearest class prototype at a single training step. CollaSpace tracks how often the classifier and prototype predictions agree on that pixel across training steps. It combines this history, called **Consistency Count (CC)**, with current classifier confidence to distinguish easy, ambiguous, and hard pixels. Easy pixels retain their pseudo-labels, hard pixels are excluded, and ambiguous pixels receive refined pseudo-labels that weight each space’s prediction by its current confidence and temporal reliability.
+
+![FixMatch filters pixels by confidence, SaEn checks agreement at the current step, and CollaSpace uses agreement over time to identify ambiguous pixels for refinement.](assets/motivation.png)
+
+This repository implements the **five-prototype configuration** for ACDC and Synapse. Configurations for other experiments in the paper may differ.
 
 ## Code structure
 
