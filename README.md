@@ -13,7 +13,6 @@ In semi-supervised medical image segmentation, noisy pseudo-labels are especiall
   <img src="assets/motivation.png" width="60%" alt="FixMatch filters pixels by confidence, SaEn checks agreement at the current step, and CollaSpace uses agreement over time to identify ambiguous pixels for refinement.">
 </p>
 
-This repository implements the **five-prototype configuration** for ACDC and Synapse. Configurations for other experiments in the paper may differ.
 
 ## Code structure
 
