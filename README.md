@@ -29,7 +29,7 @@ Use the processed data linked in [MCSC](https://github.com/kathyliu579/MCSC). Pr
 
 | Dataset | Download | Task | Supported labeled cases |
 | --- | --- | --- | --- |
-| ACDC | [Processed cardiac MRI](https://drive.google.com/drive/folders/1KQcrci7aKsYZi1hQoZ3T3QUtcy7b--n4) | 3 structures + background | 1, 3, 7 |
+| ACDC | [SSL4MIS HDF5 data and split lists](https://github.com/HiLab-git/SSL4MIS/tree/master/data/ACDC) · [MCSC data link](https://drive.google.com/drive/folders/1KQcrci7aKsYZi1hQoZ3T3QUtcy7b--n4) | 3 structures + background | 1, 3, 7 |
 | Synapse / BTCV | [Processed abdominal CT](https://drive.google.com/drive/folders/1ACJEoTp-uqfFJ73qS3eUObQh52nGuzCd) | 8 organs + background | 2, 4 |
 
 Arrange the files as follows. Both HDF5 and NPZ files must contain the `image` and `label` arrays. List entries are file stems, one per line.
@@ -50,7 +50,7 @@ data/
     └── test_vol_h5/<volume_id>.npy.h5
 ```
 
-For ACDC, the 1/3/7-case settings use the first 23/68/136 slices of `train_slices.list`. For Synapse, 2/4 cases use the first 219/476 slices of `train.txt`. Check that the prefixes correspond to complete patients in your copy. For ACDC preprocessing and list conventions, see [SSL4MIS data instructions](https://github.com/Luoxd1996/SSL4MIS/tree/master/data/).
+For ACDC, the 1/3/7-case settings use the first 23/68/136 slices of `train_slices.list`. For Synapse, 2/4 cases use the first 219/476 slices of `train.txt`; the [TransUNet split lists](https://github.com/Beckschen/TransUNet/tree/main/lists/lists_Synapse) contain `train.txt` and `test_vol.txt`. Check that the prefixes correspond to complete patients in your copy.
 
 **Evaluation splits:** ACDC uses `val.list` for checkpoint selection and `test.list` for evaluation. The supplied Synapse implementation uses `test_vol.txt` for both, so its evaluation is not an independent held-out test. Report this distinction when using the supplied protocol.
 
