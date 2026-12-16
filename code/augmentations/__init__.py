@@ -11,9 +11,7 @@ class StorableCTAugment(CTAugment):
             setattr(self, k, state[k])
 
     def state_dict(self):
-        return OrderedDict(
-            [(k, getattr(self, k)) for k in ["decay", "depth", "th", "rates"]]
-        )
+        return OrderedDict([(k, getattr(self, k)) for k in ["decay", "depth", "th", "rates"]])
 
 
 def get_default_cta():
@@ -37,22 +35,14 @@ def stats(cta):
         "%-16s    %s"
         % (
             k,
-            " / ".join(
-                " ".join("%.2f" % x for x in cta.rate_to_p(rate))
-                for rate in cta.rates[k]
-            ),
+            " / ".join(" ".join("%.2f" % x for x in cta.rate_to_p(rate)) for rate in cta.rates[k]),
         )
         for k in sorted(OPS.keys())
     )
 
 
 def interleave(x, batch, inverse=False):
-    """
-    TF code
-    def interleave(x, batch):
-        s = x.get_shape().as_list()
-        return tf.reshape(tf.transpose(tf.reshape(x, [-1, batch] + s[1:]), [1, 0] + list(range(2, 1+len(s)))), [-1] + s[1:])
-    """
+    """Interleave batch groups; use inverse=True to restore their order."""
     shape = x.shape
     axes = [batch, -1] if inverse else [-1, batch]
     return x.reshape(*axes, *shape[1:]).transpose(0, 1).reshape(-1, *shape[1:])

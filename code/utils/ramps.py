@@ -12,7 +12,6 @@ ramp length in the same format, and returns a multiplier between
 0 and 1.
 """
 
-
 import numpy as np
 
 
@@ -38,4 +37,4 @@ def linear_rampup(current, rampup_length):
 def cosine_rampdown(current, rampdown_length):
     """Cosine rampdown from https://arxiv.org/abs/1608.03983"""
     assert 0 <= current <= rampdown_length
-    return float(.5 * (np.cos(np.pi * current / rampdown_length) + 1))
+    return float(0.5 * (np.cos(np.pi * current / rampdown_length) + 1))

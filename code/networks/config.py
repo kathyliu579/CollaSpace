@@ -6,6 +6,7 @@
 # --------------------------------------------------------'
 
 import os
+
 import yaml
 from yacs.config import CfgNode as CN
 
@@ -14,9 +15,7 @@ _C = CN()
 # Base config files
 _C.BASE = ['']
 
-# -----------------------------------------------------------------------------
 # Data settings
-# -----------------------------------------------------------------------------
 _C.DATA = CN()
 # Batch size for a single GPU, could be overwritten by command line argument
 _C.DATA.BATCH_SIZE = 128
@@ -38,9 +37,7 @@ _C.DATA.PIN_MEMORY = True
 # Number of data loading threads
 _C.DATA.NUM_WORKERS = 8
 
-# -----------------------------------------------------------------------------
 # Model settings
-# -----------------------------------------------------------------------------
 _C.MODEL = CN()
 # Model type
 _C.MODEL.TYPE = 'swin'
@@ -67,16 +64,14 @@ _C.MODEL.SWIN.DEPTHS = [2, 2, 6, 2]
 _C.MODEL.SWIN.DECODER_DEPTHS = [2, 2, 6, 2]
 _C.MODEL.SWIN.NUM_HEADS = [3, 6, 12, 24]
 _C.MODEL.SWIN.WINDOW_SIZE = 7
-_C.MODEL.SWIN.MLP_RATIO = 4.
+_C.MODEL.SWIN.MLP_RATIO = 4.0
 _C.MODEL.SWIN.QKV_BIAS = True
 _C.MODEL.SWIN.QK_SCALE = False
 _C.MODEL.SWIN.APE = False
 _C.MODEL.SWIN.PATCH_NORM = True
-_C.MODEL.SWIN.FINAL_UPSAMPLE= "expand_first"
+_C.MODEL.SWIN.FINAL_UPSAMPLE = "expand_first"
 
-# -----------------------------------------------------------------------------
 # Training settings
-# -----------------------------------------------------------------------------
 _C.TRAIN = CN()
 _C.TRAIN.START_EPOCH = 0
 _C.TRAIN.EPOCHS = 300
@@ -114,9 +109,7 @@ _C.TRAIN.OPTIMIZER.BETAS = (0.9, 0.999)
 # SGD momentum
 _C.TRAIN.OPTIMIZER.MOMENTUM = 0.9
 
-# -----------------------------------------------------------------------------
 # Augmentation settings
-# -----------------------------------------------------------------------------
 _C.AUG = CN()
 # Color jitter factor
 _C.AUG.COLOR_JITTER = 0.4
@@ -141,16 +134,12 @@ _C.AUG.MIXUP_SWITCH_PROB = 0.5
 # How to apply mixup/cutmix params. Per "batch", "pair", or "elem"
 _C.AUG.MIXUP_MODE = 'batch'
 
-# -----------------------------------------------------------------------------
 # Testing settings
-# -----------------------------------------------------------------------------
 _C.TEST = CN()
 # Whether to use center crop when testing
 _C.TEST.CROP = True
 
-# -----------------------------------------------------------------------------
 # Misc
-# -----------------------------------------------------------------------------
 # Mixed precision opt level, if O0, no amp is used ('O0', 'O1', 'O2')
 # overwritten by command line argument
 _C.AMP_OPT_LEVEL = ''
@@ -179,9 +168,7 @@ def _update_config_from_file(config, cfg_file):
 
     for cfg in yaml_cfg.setdefault('BASE', ['']):
         if cfg:
-            _update_config_from_file(
-                config, os.path.join(os.path.dirname(cfg_file), cfg)
-            )
+            _update_config_from_file(config, os.path.join(os.path.dirname(cfg_file), cfg))
     print('=> merge config from {}'.format(cfg_file))
     config.merge_from_file(cfg_file)
     config.freeze()

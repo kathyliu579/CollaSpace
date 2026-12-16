@@ -5,7 +5,22 @@
 *CollaSpace: Consistency-Aware Space Collaboration for Contrastive Semi-Supervised Medical Image Segmentation*  
 Qianying Liu, Zhuo He, Nanqing Guo, Zhongfei Qing, Wanxuan Ru, Xiaojian Yuan, Yiran Guo, Yu Lu, and Paul Henderson
 
-CollaSpace uses agreement between classifier and prototype predictions over time to select unlabeled pixels. It refines ambiguous pseudo-labels using both prediction spaces. This release provides the **five-prototype variant** for ACDC and Synapse; it is not a claim that this configuration produced every result in the paper.
+CollaSpace uses agreement between classifier and prototype predictions over time to select unlabeled pixels. It refines ambiguous pseudo-labels using both prediction spaces. This repository implements the **five-prototype configuration** for ACDC and Synapse. Configurations for other experiments in the paper may differ.
+
+## Code structure
+
+```text
+code/
+├── train_collaspace.py   # Training entry point
+├── test_collaspace.py    # Ensemble evaluation
+├── model_mix.py         # Two students and dual-space predictions
+├── dsc.py               # Pixel history and temporal reliability
+├── ema_threshold.py     # Adaptive selection thresholds
+├── utils/losses.py      # Segmentation and contrastive losses
+├── dataloaders/         # Dataset loading and spatial augmentation
+├── networks/            # U-Net and Swin-UNet
+└── configs/             # Swin configuration
+```
 
 ## Installation
 
@@ -21,7 +36,7 @@ python -m pip install -r requirements.txt
 python -c "import torch; assert torch.cuda.is_available(), 'CUDA is required'"
 ```
 
-The U-Net trains from scratch. For the Swin-UNet student, download `swin_tiny_patch4_window7_224.pth` from the [pretrained weights folder](https://drive.google.com/drive/folders/1UC3XOoezeum0uck4KBVGa8osahs6rKUY) and put it in `code_twospace_1/pretrained_ckpt/`. This is an initialization checkpoint, not a trained CollaSpace model. Training also uses host RAM for history queues: the two students' queues alone use about 19 MiB per unlabeled slice at the default resolution and history length.
+The U-Net trains from scratch. For the Swin-UNet student, download `swin_tiny_patch4_window7_224.pth` from the [pretrained weights folder](https://drive.google.com/drive/folders/1UC3XOoezeum0uck4KBVGa8osahs6rKUY) and put it in `code/pretrained_ckpt/`. This is an initialization checkpoint, not a trained CollaSpace model. Training also uses host RAM for history queues: the two students' queues alone use about 19 MiB per unlabeled slice at the default resolution and history length.
 
 ## Prepare the data
 
@@ -70,8 +85,8 @@ bash test.sh Synapse 4
 
 The default dataset parent is `data/` inside the repository. For data elsewhere, set `export DATA_DIR=/absolute/path/to/data` before running either command. Select a GPU with `export CUDA_VISIBLE_DEVICES=0`.
 
-- **Training:** [`train.sh`](train.sh) runs the [proto5 trainer](code_twospace_1/acm_mm_v7_proto5_confi_consistency_main_test3_warm200_proto5.py) for 40,000 iterations, with 4 labeled + 4 unlabeled slices per batch for ACDC and 12 + 12 for Synapse. Logs and validation-selected checkpoints go to `model/<dataset>/proto5_<labeled_cases>_labeled/unet/`.
-- **Testing:** [`test.sh`](test.sh) loads `unet_best_model1.pth`, `unet_best_classifier1.pth`, `unet_best_model2.pth`, and `unet_best_classifier2.pth` from that directory. It averages the two students' classifier **logits** before predicting labels. The evaluation log (`log_test_mean_swin_4.txt`) reports Dice, HD95, and ASD. The evaluator uses voxel units for distance metrics.
+- **Training:** [`train.sh`](train.sh) runs [`train_collaspace.py`](code/train_collaspace.py) for 40,000 iterations, with 4 labeled + 4 unlabeled slices per batch for ACDC and 12 + 12 for Synapse. Logs and validation-selected checkpoints go to `model/<dataset>/proto5_<labeled_cases>_labeled/unet/`.
+- **Testing:** [`test.sh`](test.sh) runs [`test_collaspace.py`](code/test_collaspace.py) and loads `unet_best_model1.pth`, `unet_best_classifier1.pth`, `unet_best_model2.pth`, and `unet_best_classifier2.pth` from that directory. It averages the two students' classifier **logits** before predicting labels. The evaluation log (`evaluation.log`) reports Dice, HD95, and ASD. The evaluator uses voxel units for distance metrics.
 - **Predictions:** NIfTI files are written to `model/<dataset>/proto5_<labeled_cases>/unet_predictions_mean/`. Re-running evaluation replaces that predictions directory.
 
 ## References

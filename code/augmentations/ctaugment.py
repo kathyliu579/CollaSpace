@@ -15,13 +15,10 @@
 # limitations under the License.
 """Control Theory based self-augmentation, modified from https://github.com/vfdev-5/FixMatch-pytorch"""
 import random
-import torch
 from collections import namedtuple
 
 import numpy as np
-from scipy.ndimage.interpolation import zoom
-from PIL import Image, ImageOps, ImageEnhance, ImageFilter
-
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 OPS = {}
 OP = namedtuple("OP", ("f", "bins"))
@@ -86,7 +83,6 @@ class CTAugment(object):
             for p, rate in zip(bins, self.rates[k]):
                 p = int(p * len(rate) * 0.999)
                 rate[p] = rate[p] * self.decay + proximity * (1 - self.decay)
-            print(f"\t {k} weights updated")
 
     def stats(self):
         return "\n".join(
@@ -94,8 +90,7 @@ class CTAugment(object):
             % (
                 k,
                 " / ".join(
-                    " ".join("%.2f" % x for x in self.rate_to_p(rate))
-                    for rate in self.rates[k]
+                    " ".join("%.2f" % x for x in self.rate_to_p(rate)) for rate in self.rates[k]
                 ),
             )
             for k in sorted(OPS.keys())
@@ -187,7 +182,7 @@ def cutout(x, level):
         min(img_width, width_loc + size // 2),
     )
     pixels = x.load()  # create the pixel map
-    for i in range(upper_coord[0], lower_coord[0]):  # for every col:
+    for i in range(upper_coord[0], lower_coord[0]):
         for j in range(upper_coord[1], lower_coord[1]):  # For every row
             x.putpixel((i, j), 0)  # set the color accordingly
     return x

@@ -1,25 +1,22 @@
-import os
-import cv2
-import torch
-import random
-import numpy as np
-from glob import glob
-from torch.utils.data import Dataset
-import h5py
-from scipy.ndimage.interpolation import zoom
-from torchvision import transforms
-import itertools
-from scipy import ndimage
-from torch.utils.data.sampler import Sampler
-import augmentations
-from augmentations.ctaugment import OPS
-import matplotlib.pyplot as plt
-from PIL import Image
+"""Dataset loading, spatial augmentation, and two-stream batch sampling."""
 
+import itertools
+import random
+
+import augmentations
+import h5py
+import numpy as np
+import torch
+from augmentations.ctaugment import OPS
+from scipy import ndimage
+from scipy.ndimage.interpolation import zoom
+from torch.utils.data import Dataset
+from torch.utils.data.sampler import Sampler
+from torchvision import transforms
 
 
 class BaseDataSets(Dataset):
-    
+
     def __init__(
         self,
         base_dir=None,
@@ -72,16 +69,11 @@ class BaseDataSets(Dataset):
                     self.sample_list = f.readlines()
                 self.sample_list = [item.replace("\n", "") for item in self.sample_list]
 
-            # elif self.split == "test":
-            #     with open(self._base_dir + "/test.list", "r") as f:
-            #         self.sample_list = f.readlines()
-            #     self.sample_list = [item.replace("\n", "") for item in self.sample_list]
         else:
             raise ValueError("Unsupported dataset")
         if num is not None and self.split == "train":
             self.sample_list = self.sample_list[:num]
         print("total {} samples".format(len(self.sample_list)))
-
 
     def __len__(self):
         return len(self.sample_list)
@@ -107,26 +99,30 @@ class BaseDataSets(Dataset):
             raise ValueError("Unsupported dataset")
         image = data["image"][:]
         if self.data_name == 'Brats19' and self.split == "train":
-            image = np.transpose(image, (1, 2, 0))   # the slice is (c,h,w), but need (h,w,c) ;because of the exist of RandomGenerator
+            image = np.transpose(image, (1, 2, 0))
         label = data["label"][:]
         if self.data_name == 'Brats19' and self.split == "train" and np.max(label) != 0:
-            label[label == 4] = 3      # the Brats19 train label 0,1,2,4 ——> 0,1,2,3  ;becase only train loss is CEloss  ;val label is transformed to WT ET TC
-        # 使用正则表达式提取数字部分 ----------------------------   有修改
+            label[label == 4] = 3
         import re
+
         case = re.findall(r'\d+', case)
-        # 将提取到的数字部分拼接为字符串,并转为整数
         case = torch.tensor([int(s) for s in case], dtype=torch.int)
         transform_params = torch.tensor([1.0, 0, 255, 0], dtype=torch.float32)
-        sample = {"image": image, "label": label, "case": case, "transform_params": transform_params}
+        sample = {
+            "image": image,
+            "label": label,
+            "case": case,
+            "transform_params": transform_params,
+        }
         if self.split == "train":
             if None not in (self.ops_weak, self.ops_strong):
                 sample = self.transform(sample, self.ops_weak, self.ops_strong)
             else:
                 sample = self.transform(sample)
         sample["idx"] = idx
-        return sample   
-    
-    
+        return sample
+
+
 def random_rot_flip(image, label=None):
     k = np.random.randint(0, 4)
     axis = np.random.randint(0, 2)
@@ -136,6 +132,7 @@ def random_rot_flip(image, label=None):
         label = np.rot90(label, k)
         label = np.flip(label, axis=axis).copy()
     return image, label, (k, axis)
+
 
 def random_rotate(image, label):
     angle = np.random.randint(-20, 20)
@@ -149,7 +146,6 @@ def color_jitter(image):
         np_to_tensor = transforms.ToTensor()
         image = np_to_tensor(image)
 
-    # s is the strength of color distortion.
     s = 1.0
     jitter = transforms.ColorJitter(0.8 * s, 0.8 * s, 0.8 * s, 0.2 * s)
     return jitter(image)
@@ -166,11 +162,9 @@ class CTATransform(object):
         label = self.resize(label)
         to_tensor = transforms.ToTensor()
 
-        # fix dimensions
         image = torch.from_numpy(image.astype(np.float32)).unsqueeze(0)
         label = torch.from_numpy(label.astype(np.uint8))
 
-        # apply augmentations
         image_weak = augmentations.cta_apply(transforms.ToPILImage()(image), ops_weak)
         image_strong = augmentations.cta_apply(image_weak, ops_strong)
         label_aug = augmentations.cta_apply(transforms.ToPILImage()(label), ops_weak)
@@ -201,16 +195,18 @@ class RandomGenerator(object):
         self.output_size = output_size
 
     def __call__(self, sample):
-        image, label, case,transform_params = sample["image"], sample["label"], sample["case"],sample["transform_params"]
+        image, label, case, transform_params = (
+            sample["image"],
+            sample["label"],
+            sample["case"],
+            sample["transform_params"],
+        )
         if random.random() > 0.5:
             image, label, (rot90, flip_axis) = random_rot_flip(image, label)
-            # transform_params[3] = int(rot90)
-            # transform_params[2] = int(flip_axis)
             transform_params[3] = float(rot90)
             transform_params[2] = float(flip_axis)
         elif random.random() > 0.5:
             image, label, rotate_angle = random_rotate(image, label)
-            # transform_params[1] = int(rotate_angle)
             transform_params[1] = float(rotate_angle)
         if len(image.shape) == 2:
             x, y = image.shape
@@ -218,7 +214,7 @@ class RandomGenerator(object):
             image = zoom(image, zoom_factor, order=0)
             transform_params[0] = float(zoom_factor[0])
             image = torch.from_numpy(image.astype(np.float32)).unsqueeze(0)
-        elif len(image.shape) == 3:     # --------------------------------------------------------------Brats19
+        elif len(image.shape) == 3:
             x, y, c = image.shape
             zoom_factor = (self.output_size[0] / x, self.output_size[1] / y, 1)
             image = zoom(image, zoom_factor, order=0)
@@ -226,36 +222,38 @@ class RandomGenerator(object):
             image = torch.from_numpy(image.astype(np.float32)).permute(2, 0, 1)
         label = zoom(label, (self.output_size[0] / x, self.output_size[1] / y), order=0)
         label = torch.from_numpy(label.astype(np.uint8)).long()
-        sample = {"image": image, "label": label, "case": case, "transform_params": transform_params}
+        sample = {
+            "image": image,
+            "label": label,
+            "case": case,
+            "transform_params": transform_params,
+        }
         return sample
 
-class RandomGenerator_4channel(object):   # -----------------give up
+
+class RandomGenerator_4channel(object):
     def __init__(self, output_size):
         self.output_size = output_size
 
     def __call__(self, sample):
-        image, label = sample["image"], sample["label"]  # (4,160,160)  (160,160)
-        # ind = random.randrange(0, img.shape[0])
-        # image = img[ind, ...]
-        # label = lab[ind, ...]
+        image, label = sample["image"], sample["label"]
         if random.random() > 0.5:
             image, label = random_rot_flip(image, label)
         elif random.random() > 0.5:
             image, label = random_rotate(image, label)
         c, x, y = image.shape
-        # x, y = image.shape
-        # image = zoom(image, (self.output_size[0] / x, self.output_size[1] / y), order=0)
-        # label = zoom(label, (self.output_size[0] / x, self.output_size[1] / y), order=0)
         scaled_image = np.zeros((c, self.output_size[0], self.output_size[1]), dtype=image.dtype)
         for i in range(c):
             channel_image = image[i, ...]
-            scaled_channel_image = zoom(channel_image, (self.output_size[0] / x, self.output_size[1] / y), order=0)
+            scaled_channel_image = zoom(
+                channel_image, (self.output_size[0] / x, self.output_size[1] / y), order=0
+            )
             scaled_image[i, ...] = scaled_channel_image
         image = torch.from_numpy(scaled_image.astype(np.float32))
-        # image = torch.from_numpy(scaled_image.astype(np.float32)).unsqueeze(0)
         label = torch.from_numpy(label.astype(np.uint8))
         sample = {"image": image, "label": label}
         return sample
+
 
 class WeakStrongAugment(object):
     """returns weakly and strongly augmented images
@@ -271,11 +269,8 @@ class WeakStrongAugment(object):
         image, label = sample["image"], sample["label"]
         image = self.resize(image)
         label = self.resize(label)
-        # weak augmentation is rotation / flip
         image_weak, label = random_rot_flip(image, label)
-        # strong augmentation is color jitter
         image_strong = color_jitter(image_weak).type("torch.FloatTensor")
-        # fix dimensions
         image = torch.from_numpy(image.astype(np.float32)).unsqueeze(0)
         image_weak = torch.from_numpy(image_weak.astype(np.float32)).unsqueeze(0)
         label = torch.from_numpy(label.astype(np.uint8))
@@ -315,9 +310,9 @@ class TwoStreamBatchSampler(Sampler):
         secondary_iter = iterate_eternally(self.secondary_indices)
         return (
             primary_batch + secondary_batch
-            for (primary_batch, secondary_batch) in zip(        
+            for (primary_batch, secondary_batch) in zip(
                 grouper(primary_iter, self.primary_batch_size),
-                grouper(secondary_iter, self.secondary_batch_size),   
+                grouper(secondary_iter, self.secondary_batch_size),
             )
         )
 
@@ -339,6 +334,5 @@ def iterate_eternally(indices):
 
 def grouper(iterable, n):
     "Collect data into fixed-length chunks or blocks"
-    # grouper('ABCDEFG', 3) --> ABC DEF"
     args = [iter(iterable)] * n
     return zip(*args)

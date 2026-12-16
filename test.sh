@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/code_twospace_1"
+cd "$(dirname "$0")/code"
 dataset=${1:-ACDC}
 case "$dataset" in
   ACDC) classes=4; labeled=${2:-3}; list=test.list ;;
@@ -14,5 +14,5 @@ for part in model1 classifier1 model2 classifier2; do
   f="../model/$dataset/proto5_${labeled}_labeled/unet/unet_best_$part.pth"
   [[ -s "$f" ]] || { echo "Missing trained checkpoint: $f" >&2; exit 1; }
 done
-exec "${PYTHON:-python}" test_2D_synapse_acdc_contra_swinunet_mean.py \
+exec "${PYTHON:-python}" test_collaspace.py \
   --root_path "$data" --exp "$dataset/proto5" --model unet --num_classes "$classes" --labeled_num "$labeled"
